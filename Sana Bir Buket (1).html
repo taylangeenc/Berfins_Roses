@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Sana Bir Buket</title>
+<meta name="claude:search" content="Ön kameraya her gülümseyişte ya da öpücükte bir gülü açan animasyonlu, romantik bir gül buketi. Kamera yoksa düğmeyle de açılır. Sevgiliye gönderilecek dijital çiçek.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1b0f2e;--glow:#4a2050;--ink:#ffe9ef;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(circle at 50% 55%,var(--glow),var(--bg) 70%);background-color:var(--bg);color:var(--ink);display:flex;flex-direction:column;text-align:center;font-family:"Cormorant Garamond",Georgia,serif}
+h1{font:400 clamp(2.6rem,9vw,4.6rem)/1.2 "Great Vibes",cursive;margin:12px 8px 0;text-shadow:0 0 24px #ff6f9c99}
+canvas{flex:1;min-height:0;width:100%;touch-action:manipulation}
+p{font-style:italic;font-size:clamp(1.15rem,4.5vw,1.5rem);margin:0 20px 16px;min-height:3.2em}
+#bar{display:flex;gap:12px;align-items:center;justify-content:center;margin:0 12px 6px;font-size:1.1rem}
+button{font:inherit;background:#ffdbe3;color:#4a0d2a;border:0;border-radius:99px;padding:10px 20px;cursor:pointer}
+video{position:fixed;left:0;top:0;width:320px;height:240px;opacity:0;pointer-events:none;z-index:-1}
+.live:before{content:"● ";color:#ff5c7a}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1 id="h"></h1>
+<canvas id="c" aria-label="Açan çiçeklerden oluşan bir buket"></canvas>
+<p id="m"></p>
+<div id="bar"><video id="v" width="320" height="240" muted playsinline hidden></video><button id="b">Kamerayı aç</button><span id="s">Görüntün cihazından çıkmaz.</span></div>
+<script src="https://cdn.jsdelivr.net/npm/clmtrackr@1.1.2/build/clmtrackr.min.js"></script>
+<script>
+// Burayı kendine göre değiştir
+const BASLIK = "Kalbimin en güzel gülü";
+const MESAJ = "Bir gülüşün bir gül açtırıyor, bir öpücüğün içimde koca bir bahçe. Ömrümün her mevsiminde yine seni seçerim. İyi ki varsın, iyi ki benimsin.";
+
+const $=id=>document.getElementById(id), c=$('c'), x=c.getContext('2d'), TAU=Math.PI*2;
+$('h').textContent=BASLIK;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,S,bits=[];
+function size(){const d=devicePixelRatio||1;W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);S=Math.min(W/440,H/520)}
+new ResizeObserver(size).observe(c);size();
+
+// [x, y, yarıçap, koyu, orta, açık]
+const K=['#4a0010','#a80a2a','#e8344f'],B=['#6b0418','#c4133a','#ff5a72'],P=['#a8405e','#e8809a','#ffd3dc'];
+const F=[[-95,-330,46,...B],[5,-385,48,...K],[100,-335,46,...P],[-145,-255,40,...K],[-48,-285,56,...K],
+[55,-282,54,...B],[145,-260,40,...B],[-92,-205,45,...P],[8,-215,52,...B],[98,-204,45,...K]];
+
+const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3);
+function petal(r,w,col){x.fillStyle=col;x.beginPath();x.moveTo(0,0);x.bezierCurveTo(-w,-r*.35,-w*.9,-r*1.1,0,-r);x.bezierCurveTo(w*.9,-r*1.1,w,-r*.35,0,0);x.fill()}
+function leaf(L,col){
+  x.fillStyle=col;x.beginPath();x.moveTo(0,0);
+  for(const d of [-1,1])for(let k=1;k<=12;k++){const u=d<0?k/12:1-k/12,w=Math.sin(u*Math.PI)*L*.34;x.lineTo(d*w*(k%2?1:.88),-u*L)}
+  x.fill();x.strokeStyle='#a9d3a055';x.lineWidth=1;x.beginPath();x.moveTo(0,0);x.lineTo(0,-L*.9);x.stroke();
+}
+function rosePetal(g,R,d,m,l){
+  const G=g.createLinearGradient(0,0,0,-R);G.addColorStop(0,d);G.addColorStop(.65,m);G.addColorStop(1,l);
+  g.fillStyle=G;g.beginPath();g.moveTo(0,0);
+  g.bezierCurveTo(-R*.75,-R*.1,-R*.95,-R*.9,-R*.3,-R);
+  g.quadraticCurveTo(0,-R*.9,R*.3,-R);
+  g.bezierCurveTo(R*.95,-R*.9,R*.75,-R*.1,0,0);g.fill();
+}
+function rose(g,r,d,m,l,o){
+  g.save();g.scale(1,.9);
+  g.shadowColor='#1a000799';g.shadowBlur=7;
+  [[1.08,5,0],[.92,5,.65],[.73,4,.2]].forEach(([f,n,a])=>{
+    for(let k=0;k<n;k++){g.save();g.rotate(a+k*TAU/n+(1-o)*1.5);rosePetal(g,r*f*(.4+.6*o),d,m,l);g.restore()}
+  });
+  // sarmal göbek
+  for(let k=0;k<11;k++){
+    const R=r*.55*(1-k*.075)*(.6+.4*o),a=k*2.4+(1-o)*2;
+    const G=g.createRadialGradient(0,0,0,0,0,R);G.addColorStop(0,d);G.addColorStop(.7,m);G.addColorStop(1,l);
+    g.fillStyle=G;g.beginPath();g.arc(0,0,R,a,a+4.3);
+    g.quadraticCurveTo(Math.cos(a+5.3)*R*.2,Math.sin(a+5.3)*R*.2,Math.cos(a)*R,Math.sin(a)*R);g.fill();
+  }
+  g.restore();
+}
+const cache=[];
+function bloomed(k,r,d,m,l){
+  if(!cache[k]){const e=document.createElement('canvas');e.width=e.height=r*6;const g=e.getContext('2d');g.scale(2,2);g.translate(r*1.5,r*1.5);rose(g,r,d,m,l,1);cache[k]=e}
+  x.drawImage(cache[k],-r*1.5,-r*1.5,r*3,r*3);
+}
+function bud(r,d,m){
+  x.save();x.translate(0,8);rosePetal(x,r*.65,d,d,m);
+  [-.55,0,.55].forEach(a=>{x.save();x.rotate(a);petal(r*(a?.5:.3),r*.14,'#2f6b3f');x.restore()});x.restore();
+}
+function heart(s){x.beginPath();x.moveTo(0,s*.9);x.bezierCurveTo(-s*1.6,-s*.2,-s*.7,-s*1.3,0,-s*.4);x.bezierCurveTo(s*.7,-s*1.3,s*1.6,-s*.2,0,s*.9);x.fill()}
+function add(px,py,burst){
+  const a=Math.random()*TAU,v=burst?1+Math.random()*3:0;
+  bits.push({x:px,y:py,vx:Math.cos(a)*v,vy:burst?Math.sin(a)*v-1:.5+Math.random(),s:4+Math.random()*7,a,h:burst||Math.random()<.3,c:['#c4133a','#ff5a72','#a80a2a','#e8809a'][Math.random()*4|0],life:burst?90:900});
+}
+const born=[],order=[5,4,8,1,7,9,0,2,3,6];
+let count=0,now_=0,doneAt=0,stream,tracker,base=0,samples=[],smiling=false,high=0,low=0,last=-9;
+const say=m=>$('s').textContent=m;
+function bloom(){
+  if(count>=F.length)return;
+  born[order[count++]]=now_;last=now_;
+  for(let k=0;k<25;k++)add(W/2,H*.4,true);
+  say(count+' / '+F.length+' gül açtı');
+  if(count===F.length){doneAt=now_;stop();say('Bütün güller senin için açtı.')}
+}
+function kiss(){for(let k=0;k<25;k++){add(W/2,H*.4,true);bits[bits.length-1].h=true}say('💋 Öpücüğünle bir gül daha açtı')}
+function stop(){stream?.getTracks().forEach(t=>t.stop());tracker?.stop();stream=null;$('v').hidden=true;$('s').classList.remove('live')}
+c.addEventListener('pointerdown',e=>{for(let k=0;k<30;k++)add(e.offsetX,e.offsetY,true)});
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function watch(){
+  if(!stream)return;
+  const p=tracker.getCurrentPosition();
+  if(p){
+    const q=dist(p[44],p[50])/dist(p[27],p[32]);
+    if(!base){samples.push(q);say('Bir an gülmeden kameraya bak…');
+      if(samples.length>25){base=samples.sort((a,b)=>a-b)[12];say('Şimdi gülümse ya da öpücük gönder 💋')}}
+    else{
+      if(!smiling){
+        high=q>base*1.09?high+1:0;low=q<base*.9?low+1:0;
+        if((high>3||low>3)&&now_-last>1.2){smiling=true;bloom();if(low>3)kiss()}
+      }else if(q<base*1.04&&q>base*.95){smiling=false;high=low=0}
+    }
+  }else if(!base)say('Yüzün görünsün, ışığa doğru dön.');
+  setTimeout(watch,80);
+}
+const manual=why=>{stop();say(why);$('b').textContent='Dokunarak gül aç';$('b').hidden=false;$('b').onclick=bloom};
+$('b').onclick=async()=>{
+  if(!window.clm)return manual('Yüz takibi yüklenemedi.');
+  $('b').hidden=true;say('Kamera açılıyor…');$('s').classList.add('live');
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240}});
+    const v=$('v');v.srcObject=stream;v.hidden=false;await v.play();
+    tracker=new clm.tracker();tracker.init();tracker.start(v);watch();
+  }catch(e){manual('Kamera burada kullanılamıyor.')}
+};
+
+function paper(pts,col){x.fillStyle=col;x.beginPath();pts.forEach((p,k)=>x[k?'lineTo':'moveTo'](p[0],p[1]));x.closePath();x.fill()}
+let t0;
+function draw(now){
+  t0??=now;const t=(now-t0)/1000;now_=t;
+  x.clearRect(0,0,W,H);
+  x.save();x.translate(W/2,H-6);x.scale(S,S);
+  paper([[-190,-270],[0,-230],[190,-270],[60,-40],[-60,-40]],'#8d5a86');
+  x.lineCap='round';
+  const sway=k=>still?0:Math.sin(t*1.1+k)*4;
+  F.forEach(([fx,fy],k)=>{
+    const g=ease((t-k*.12)/1.6),ex=(fx+sway(k))*g,ey=-100+(fy+100)*g;
+    x.strokeStyle='#4f8a5b';x.lineWidth=5;x.beginPath();x.moveTo(-fx*.1,-50);x.quadraticCurveTo(0,-150,ex,ey);x.stroke();
+    x.save();x.translate(ex*.65,ey*.65-25);x.rotate(fx<0?-1.1:1.1);leaf(68*g,k%2?'#1f5232':'#2f6b3f');x.rotate(fx<0?1:-1);leaf(44*g,'#3d7a4a');x.restore();
+  });
+  F.forEach(([fx,fy,r,d,m,l],k)=>{
+    const open=born[k]===undefined?0:ease((t-born[k])/1.5);if(t<k*.12)return;
+    const g=ease((t-k*.12)/1.6);
+    x.save();x.translate((fx+sway(k))*g,-100+(fy+100)*g);
+    if(open<.05)bud(r,d,m);else if(open<1)rose(x,r,d,m,l,open);else bloomed(k,r,d,m,l);
+    x.restore();
+  });
+  // ambalaj ve kurdele
+  paper([[-165,-210],[25,-105],[45,0],[-55,0]],'#f4c6d2');
+  paper([[165,-210],[-25,-105],[-45,0],[55,0]],'#ffdbe3');
+  x.save();x.translate(0,-75);x.fillStyle='#b3123f';
+  [-1,1].forEach(d=>{x.save();x.rotate(d*1.35);petal(65,30,'#c9184a');x.restore();x.save();x.rotate(d*2.75);petal(75,11,'#a4133c');x.restore()});
+  x.beginPath();x.arc(0,0,11,0,TAU);x.fill();x.restore();
+  x.restore();
+  if(!still){
+    if(doneAt&&Math.random()<.08)add(Math.random()*W,-10);
+    bits=bits.filter(b=>--b.life>0&&b.y<H+20);
+    bits.forEach(b=>{b.x+=b.vx+Math.sin(t+b.a)*.4;b.y+=b.vy;if(b.life<90)b.vy+=.04;
+      x.save();x.translate(b.x,b.y);x.rotate(Math.sin(t*2+b.a));x.globalAlpha=Math.min(1,b.life/40);x.fillStyle=b.c;
+      b.h?heart(b.s):petal(b.s*2,b.s*.8,b.c);x.restore()});
+  }
+  const n=!doneAt?0:still?MESAJ.length:(t-doneAt)*22|0;
+  $('m').textContent=MESAJ.slice(0,n);
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
